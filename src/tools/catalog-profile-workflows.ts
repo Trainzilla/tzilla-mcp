@@ -389,7 +389,7 @@ export function registerCatalogProfileWorkflowTools(server: McpServer): void {
         carbsG: z.number().int().min(0).max(2000).optional(),
         fatG: z.number().int().min(0).max(2000).optional(),
         preset: z.enum(["BALANCED", "HIGH_PROTEIN", "LOW_CARB"]).optional().describe("Needs calories; fills missing grams"),
-        dayTargets: z.array(dayTarget).max(7).optional().describe("Per-weekday overrides; leave out for the same targets every day"),
+        dayTargets: z.array(dayTarget).max(7).optional().describe("Per-weekday overrides. Left out keeps the saved ones; [] removes them"),
       }),
     },
   });
