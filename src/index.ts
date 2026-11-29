@@ -126,9 +126,10 @@ const dietMealSchema = z
         portionSizeG: z.number().optional(),
       })
       .optional(),
-    scheduledTime: z.string().optional().describe("Preferred format HH:mm"),
+    scheduledTime: z.string().optional().describe("HH:mm. Leave out for a meal with no set time (no reminder)."),
     order: z.number().int().positive().optional(),
-    section: z.string().optional(),
+    section: z.string().optional().describe("BREAKFAST, LUNCH, DINNER, ... or the coach's own name (e.g. Post-workout, Treat), which is kept as sectionLabel"),
+    sectionLabel: z.string().max(40).optional().describe("The coach's own name for the section, shown instead of the standard one"),
     slot: z.string().optional().describe("Legacy alias: BREAKFAST, LUNCH, DINNER, SNACK, etc."),
     days: z.array(z.string()).optional().describe("[MONDAY..SUNDAY], defaults to every day"),
     ingredients: z
@@ -230,7 +231,8 @@ function normalizeDietMeals(meals: Record<string, unknown>[]): Record<string, un
   return meals.map((raw, index) => {
     const legacyKey = normalizeDietKey(raw.slot ?? raw.section);
     const defaults = DIET_SECTION_DEFAULTS.get(legacyKey);
-    const scheduledTime = normalizeOptionalString(raw.scheduledTime) ?? defaults?.scheduledTime ?? "12:00";
+    // No time given = no set time (the app shows the meal without one and sends no reminder). Never invent one.
+    const scheduledTime = normalizeOptionalString(raw.scheduledTime) ?? "";
     const section = normalizeOptionalString(raw.section) ?? defaults?.section;
 
     const normalized: Record<string, unknown> = {
@@ -241,6 +243,8 @@ function normalizeDietMeals(meals: Record<string, unknown>[]): Record<string, un
     };
 
     if (section) normalized.section = section;
+    const sectionLabel = normalizeOptionalString(raw.sectionLabel);
+    if (sectionLabel) normalized.sectionLabel = sectionLabel;
 
     const description = normalizeOptionalString(raw.description);
     if (description) normalized.description = description;
@@ -623,7 +627,7 @@ server.tool(
            dietPlanById(id: $id) {
              _id title description clientId startDate endDate createdAt totalCalories
              totalMacros { protein carbs fat }
-             meals { name order section scheduledTime days description calories portionLabel notes macros { protein carbs fat } ingredients { name quantity unit } }
+             meals { name order section sectionLabel scheduledTime days description calories portionLabel notes macros { protein carbs fat } ingredients { name quantity unit } }
              document { fileName text }
            }
          }`,
@@ -1231,7 +1235,7 @@ server.tool(
 server.tool(
   "create_diet_plan",
   "Create a diet plan for a client (confirm-gated). To check whether one was already created — for example if asked \"is it done?\" — call list_diet_plans instead of calling this again; re-running this with confirm: true a second time for the same client and title returns the plan already on file rather than writing a duplicate. " +
-    "Prefer meals like { name, scheduledTime: 'HH:mm', order, days: [MONDAY..SUNDAY], section, calories, macros, description, ingredients }. " +
+    "Prefer meals like { name, scheduledTime: 'HH:mm' (optional, leave out if the coach gave no time), order, days: [MONDAY..SUNDAY], section (standard or the coach's own name, e.g. Post-workout), calories, macros, description, ingredients }. " +
     "description: one short sentence explaining why this meal is included — shown to the client under the meal. " +
     "ingredients: REQUIRED on every meal — break each meal into its raw materials with real quantities — e.g. [{ name: 'Paneer', quantity: 60, unit: 'g', calories: 159, protein: 11, carbs: 2, fat: 13 }, { name: 'Cooking oil', quantity: 10, unit: 'ml', isCookingAddition: true, calories: 88, fat: 10 }]. A meal with only calories/macros and no ingredients is rejected. " +
     "Always include the cooking fat (oil/ghee/butter) as its own ingredient — it is easy to forget and adds real calories. Use get_ingredient_nutrition for the numbers, and make the ingredient calories/macros sum roughly to the meal's calories/macros. Whatever itemised breakdown you show the coach in chat MUST be sent here as the ingredients array, or the client's saved plan will lose every quantity. " +
