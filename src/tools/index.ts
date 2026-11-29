@@ -11,6 +11,7 @@ import { registerGroupTools } from "./groups.js";
 import { registerCoachNoteTools } from "./coach-notes.js";
 import { registerSwitchTools } from "./switch.js";
 import { registerProgramTools } from "./programs.js";
+import { registerCheckInTemplateTools } from "./checkin-templates.js";
 import { registerInsightsCatalogPromoTools } from "./insights-catalog-promos.js";
 import { registerGymPaySettingsIntegrationTools } from "./gym-pay-settings-integrations.js";
 import { registerExercisesReferralsBuildAiTools } from "./exercises-referrals-buildai.js";
@@ -29,6 +30,7 @@ export function registerExtraTools(server: McpServer): void {
   registerCoachNoteTools(server);
   registerSwitchTools(server);
   registerProgramTools(server);
+  registerCheckInTemplateTools(server);
   registerInsightsCatalogPromoTools(server);
   registerGymPaySettingsIntegrationTools(server);
   registerExercisesReferralsBuildAiTools(server);
