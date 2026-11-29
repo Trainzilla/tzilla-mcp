@@ -353,10 +353,23 @@ export function registerCatalogProfileWorkflowTools(server: McpServer): void {
   });
 
   /* ── Per-client nutrition targets (no meal plan needed) ── */
-  const TARGET_SELECT = "clientId calories proteinG carbsG fatG preset caloriesFromGrams updatedAt";
+  const TARGET_SELECT =
+    "clientId calories proteinG carbsG fatG preset caloriesFromGrams dayTargets { label days calories proteinG carbsG fatG caloriesFromGrams } updatedAt";
+  const grams = z.number().int().min(0).max(2000).optional();
+  const dayTarget = z.object({
+    label: z.string().max(40).optional().describe('Name for this kind of day, e.g. "High carb"'),
+    days: z
+      .array(z.enum(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]))
+      .min(1)
+      .describe("Weekdays these numbers apply to; a weekday can be in only one entry"),
+    calories: z.number().int().min(0).max(20000).optional(),
+    proteinG: grams,
+    carbsG: grams,
+    fatG: grams,
+  });
   readTool(server, {
     name: "get_client_macro_targets",
-    desc: "A client's daily calorie and protein/carbs/fat gram targets set by the coach (independent of any plan). Returns null when none are set; the client app then shows an automatic estimate.",
+    desc: "A client's daily calorie and protein/carbs/fat gram targets set by the coach (independent of any plan), plus any per-weekday dayTargets (carb cycling); days not in dayTargets use the base numbers. Returns null when none are set; the client app then shows an automatic estimate.",
     field: "clientNutritionTargets",
     args: "clientId: ID!",
     select: TARGET_SELECT,
@@ -364,7 +377,7 @@ export function registerCatalogProfileWorkflowTools(server: McpServer): void {
   });
   writeTool(server, {
     name: "set_client_macro_targets",
-    desc: "Set a client's daily targets: calories and/or grams of protein, carbs and fat. No meal plan needed. Replaces the previous targets (send all numbers you want kept). Optional preset BALANCED / HIGH_PROTEIN / LOW_CARB fills any gram value you leave out from the calories. The client app shows these as the goals.",
+    desc: "Set a client's daily targets: calories and/or grams of protein, carbs and fat. No meal plan needed. Replaces the previous targets (send all numbers you want kept). Optional preset BALANCED / HIGH_PROTEIN / LOW_CARB fills any gram value you leave out from the calories. For carb cycling pass dayTargets: different numbers on chosen weekdays (e.g. High carb Mon/Wed, Medium Tue/Fri) with the base numbers used on every other day. The client app shows that day's numbers as the goals.",
     field: "setClientNutritionTargets",
     args: "clientId: ID!, input: ClientNutritionTargetsInput!",
     select: TARGET_SELECT,
@@ -376,6 +389,7 @@ export function registerCatalogProfileWorkflowTools(server: McpServer): void {
         carbsG: z.number().int().min(0).max(2000).optional(),
         fatG: z.number().int().min(0).max(2000).optional(),
         preset: z.enum(["BALANCED", "HIGH_PROTEIN", "LOW_CARB"]).optional().describe("Needs calories; fills missing grams"),
+        dayTargets: z.array(dayTarget).max(7).optional().describe("Per-weekday overrides; leave out for the same targets every day"),
       }),
     },
   });
