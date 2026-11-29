@@ -315,9 +315,13 @@ export function registerCatalogProfileWorkflowTools(server: McpServer): void {
     select: "id name calories useCount lastUsedAt macros { protein carbs fat }",
     shape: { clientId },
   });
+  const FOOD_UNIT = z
+    .enum(["g", "kg", "oz", "lb", "ml", "l", "cup", "tbsp", "tsp", "fl_oz", "piece", "slice", "scoop", "serving"]);
   const mealItem = z.object({
     name: z.string().min(1).max(120).describe("One food, e.g. Greek yogurt"),
     quantity: z.string().max(80).optional().describe("Free text, e.g. 170 g or 1 cup"),
+    amount: z.number().positive().optional().describe("Structured amount; give with unit (e.g. 0.75 + cup)"),
+    unit: FOOD_UNIT.optional(),
     brand: z.string().max(80).optional(),
     calories: z.number().min(0),
     macros: z.object({
@@ -326,7 +330,7 @@ export function registerCatalogProfileWorkflowTools(server: McpServer): void {
       fat: z.number().min(0).describe("grams"),
     }),
   });
-  const MEAL_SELECT = "id clientId name calories useCount lastUsedAt items { name quantity calories macros { protein carbs fat } } macros { protein carbs fat }";
+  const MEAL_SELECT = "id clientId name calories useCount lastUsedAt items { name quantity amount unit calories macros { protein carbs fat } } macros { protein carbs fat }";
   writeTool(server, {
     name: "create_client_saved_meal",
     desc: "Save a meal (a named group of foods, ingredient-itemised) to a client's My meals so they can re-log it in one tap. Totals are computed from the foods. Max 100 meals per client, 40 foods each.",
@@ -350,6 +354,64 @@ export function registerCatalogProfileWorkflowTools(server: McpServer): void {
     args: "id: ID!",
     shape: { id },
     destructive: true,
+  });
+
+  /* ── Coach food + meal library (foods with serving units; meals copied to clients) ── */
+  const FOOD_SELECT = "id name brand servingDescription servingAmount servingUnit gramsPerServing calories macros { protein carbs fat }";
+  const foodInput = z.object({
+    name: z.string().min(1).max(120),
+    brand: z.string().max(80).optional(),
+    servingAmount: z.number().positive().describe("Size of the serving the numbers are for, e.g. 1"),
+    servingUnit: FOOD_UNIT.describe("e.g. cup; use g for per-100 g foods with servingAmount 100"),
+    gramsPerServing: z.number().positive().optional().describe("Weight of one serving in grams, so it can also be measured by weight"),
+    calories: z.number().min(0),
+    macros: z.object({ protein: z.number().min(0), carbs: z.number().min(0), fat: z.number().min(0) }),
+  });
+  readTool(server, {
+    name: "list_my_food_library",
+    desc: "The coach's own foods, each with its serving (amount + unit, optional grams) and calories/macros for that serving.",
+    field: "myFoods",
+    select: FOOD_SELECT,
+    shape: {},
+  });
+  writeTool(server, {
+    name: "create_library_food",
+    desc: "Add a food to the coach's library with its serving size and the nutrition for that serving (e.g. Egg whites, 1 cup = 243 g, 126 kcal). Use it to build library meals.",
+    field: "createMyFood",
+    args: "input: MyFoodInput!",
+    select: FOOD_SELECT,
+    shape: { input: foodInput },
+  });
+  writeTool(server, {
+    name: "update_library_food",
+    desc: "Correct a food in the coach's library (send every field). Meals already built keep their amounts and numbers.",
+    field: "updateMyFood",
+    args: "id: ID!, input: MyFoodInput!",
+    select: FOOD_SELECT,
+    shape: { id, input: foodInput },
+  });
+  readTool(server, {
+    name: "list_my_meal_library",
+    desc: "The coach's library meals (built from library foods), to add to clients with add_library_meal_to_clients.",
+    field: "myMealLibrary",
+    select: "id name calories items { name quantity amount unit calories } macros { protein carbs fat }",
+    shape: {},
+  });
+  writeTool(server, {
+    name: "create_library_meal",
+    desc: "Save a meal to the coach's own library (no client). Work out each item's calories/macros from list_my_food_library (scale by amount and unit) and send amount + unit per item.",
+    field: "createSavedMeal",
+    args: "input: CreateSavedMealInput!",
+    select: MEAL_SELECT,
+    shape: { input: z.object({ name: z.string().min(1).max(80), items: z.array(mealItem).min(1).max(40) }) },
+  });
+  writeTool(server, {
+    name: "add_library_meal_to_clients",
+    desc: "Copy one of the coach's library meals into each client's My meals so they can log it in one tap. A client meal with the same name is refreshed. Reports clients it could not reach.",
+    field: "copySavedMealToClients",
+    args: "id: ID!, clientIds: [ID!]!",
+    select: "created updated failed { clientId reason }",
+    shape: { id, clientIds: z.array(clientId).min(1).max(200) },
   });
 
   /* ── Per-client nutrition targets (no meal plan needed) ── */
