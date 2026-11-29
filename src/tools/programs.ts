@@ -118,7 +118,7 @@ export function registerProgramTools(server: McpServer): void {
   REGISTERED_DOCS.push({ tool: "enroll_clients_in_program", doc: ENROLL_DOC });
   server.tool(
     "enroll_clients_in_program",
-    "Start a program for some clients and/or groups, with Day 1 on startDate (yyyy-MM-dd). Confirm-gated: without confirm the server previews who would start and who would be skipped (and why), writing nothing. Show that list to the coach, then confirm: true. Each client gets their own copy, so one can be changed later. Undo with undo_program_assignment.",
+    "Start a program for some clients and/or groups, with Day 1 on startDate (yyyy-MM-dd). A Day 1 more than one day in the past skips everything before yesterday unless catchUpMissed is true (see preview_program_start). Confirm-gated: without confirm the server previews who would start and who would be skipped (and why), writing nothing. Show that list to the coach, then confirm: true. Each client gets their own copy, so one can be changed later. Undo with undo_program_assignment.",
     {
       programId: id,
       startDate: dateKey.describe("Day 1"),
@@ -127,6 +127,10 @@ export function registerProgramTools(server: McpServer): void {
       excludeClientIds: z.array(id).optional(),
       allowDuplicates: z.boolean().optional().describe("Also start a client who is already on this program"),
       timeZone: z.string().optional().describe("IANA zone; default is each client's own"),
+      catchUpMissed: z
+        .boolean()
+        .optional()
+        .describe("Day 1 in the past: send each item's latest missed occurrence once now (no sessions) instead of skipping days before yesterday. Check preview_program_start first."),
       ...confirmField,
     },
     WRITE,
@@ -139,6 +143,14 @@ export function registerProgramTools(server: McpServer): void {
       });
     }
   );
+  readTool(server, {
+    name: "preview_program_start",
+    desc: "Before starting a program with a past Day 1: how many days ago it is, which items fall before yesterday and will be skipped, and what catchUpMissed would send now (each item's latest missed one, no sessions). Read in timeZone (default: platform zone).",
+    field: "programStartPreview",
+    args: "programId: ID!, startDate: String!, timeZone: String",
+    select: "daysAgo missed { itemId type label day date } catchUp { itemId type label day date }",
+    shape: { programId: id, startDate: dateKey, timeZone: z.string().optional() },
+  });
   writeTool(server, {
     name: "undo_program_assignment",
     desc: "Stop every enrollment one enroll_clients_in_program call made (assignmentId from its result). What was already sent stays with the clients.",
@@ -202,11 +214,11 @@ export function registerProgramTools(server: McpServer): void {
   });
   writeTool(server, {
     name: "shift_program_enrollment_start",
-    desc: "Move a client's Day 1 to a new date (yyyy-MM-dd); everything after it moves too. Things already sent are not re-sent.",
+    desc: "Move a client's Day 1 to a new date (yyyy-MM-dd); everything after it moves too. Things already sent are not re-sent. A Day 1 in the past skips days before yesterday unless catchUpMissed is true.",
     field: "shiftProgramEnrollmentStart",
-    args: "id: ID!, startDate: String!",
+    args: "id: ID!, startDate: String!, catchUpMissed: Boolean",
     select: ENROLLMENT,
-    shape: { id, startDate: dateKey },
+    shape: { id, startDate: dateKey, catchUpMissed: z.boolean().optional() },
   });
   writeTool(server, {
     name: "cancel_program_enrollment",
