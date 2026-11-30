@@ -7,7 +7,12 @@ const clientId = id.describe("Client's User _id (from list_clients)");
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("Date as YYYY-MM-DD");
 
 const DIET_LOG = `id clientId date planId planMealOrder name description calories
-  macros { protein carbs fat fiber sugar sodiumMg } quantity source compliance imageUrl notes createdAt`;
+  macros { protein carbs fat fiber sugar sodiumMg } quantity amount unit
+  basis { servingAmount servingUnit gramsPerServing calories protein carbs fat }
+  source compliance imageUrl notes createdAt`;
+/** Units a logged amount or a serving can use (same list as the backend and the food library). */
+const FOOD_UNIT = z.enum(["g", "kg", "oz", "lb", "ml", "l", "cup", "tbsp", "tsp", "fl_oz", "piece", "slice", "scoop", "serving"]);
+const macrosIn = z.object({ protein: z.number().min(0), carbs: z.number().min(0), fat: z.number().min(0) }).passthrough();
 const WORKOUT_LOG = `id clientId date planId planExerciseOrder name
   sets { set reps weightKg restSeconds rir e1rmKg isPr prKinds }
   totalSets repsPerSet restSeconds durationSeconds rpe weightKg source compliance imageUrl notes loggedByRole
@@ -123,6 +128,20 @@ export function registerTrackingTools(server: McpServer): void {
         calories: z.number().optional(),
         macros: z.object({ protein: z.number(), carbs: z.number(), fat: z.number() }).passthrough().optional(),
         quantity: z.string().optional(),
+        amount: z.number().positive().optional().describe("How much was eaten, with unit (e.g. 150 + g, 0.75 + cup). calories/macros are for THIS amount."),
+        unit: FOOD_UNIT.optional(),
+        basis: z
+          .object({
+            servingAmount: z.number().positive(),
+            servingUnit: FOOD_UNIT,
+            gramsPerServing: z.number().positive().optional().describe("Weight of one serving, when known: lets the app convert to g/oz"),
+            calories: z.number().min(0),
+            protein: z.number().min(0),
+            carbs: z.number().min(0),
+            fat: z.number().min(0),
+          })
+          .optional()
+          .describe("The food per ONE serving (e.g. 1 cup = 243 g, 126 kcal). Store it so the client (or you) can change the amount later and the numbers stay right."),
         source: z.enum(["PLANNED", "EXTRA"]).default("EXTRA"),
         compliance: z.enum(["ON_PLAN", "OFF_PLAN", "PARTIAL"]).default("ON_PLAN"),
         planId: z.string().optional(),
@@ -130,6 +149,42 @@ export function registerTrackingTools(server: McpServer): void {
         notes: z.string().optional(),
       }),
     },
+  });
+  writeTool(server, {
+    name: "update_client_diet_log",
+    desc:
+      "Correct one logged food (ids from get_client_diet_logs): amount, name, calories/macros, notes or compliance. " +
+      "The day, client and plan link never change. The server does NOT recalculate numbers: when you change amount/unit, " +
+      "also send the new calories and macros (scale from the log's basis: per-serving numbers × amount ÷ servingAmount, " +
+      "converting units via gramsPerServing when needed). Send only the fields that change.",
+    field: "updateDietLog",
+    args: "id: ID!, patch: UpdateDietLogInput!",
+    select: DIET_LOG,
+    shape: {
+      id,
+      patch: z
+        .object({
+          name: z.string().min(1).optional(),
+          description: z.string().optional(),
+          quantity: z.string().optional().describe("Readable amount shown to the client, e.g. 250 g"),
+          calories: z.number().min(0).optional(),
+          macros: macrosIn.optional(),
+          amount: z.number().positive().optional(),
+          unit: FOOD_UNIT.optional(),
+          notes: z.string().optional(),
+          compliance: z.enum(["ON_PLAN", "OFF_PLAN", "PARTIAL"]).optional(),
+        })
+        .refine((p) => Object.values(p).some((v) => v !== undefined), { message: "Nothing to change: send at least one field" })
+        .refine((p) => (p.amount === undefined) === (p.unit === undefined), { message: "Send amount and unit together" }),
+    },
+  });
+  writeTool(server, {
+    name: "delete_client_diet_log",
+    desc: "Remove one logged food from a client's day (ids from get_client_diet_logs). It comes off that day's totals; a ticked planned meal becomes unticked. Returns false if the log was already gone.",
+    field: "deleteDietLog",
+    args: "id: ID!",
+    shape: { id },
+    destructive: true,
   });
   writeTool(server, {
     name: "log_client_workout",
