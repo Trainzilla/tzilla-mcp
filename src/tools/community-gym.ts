@@ -443,7 +443,7 @@ export function registerCommunityGymTools(server: McpServer): void {
   });
   writeTool(server, {
     name: "respond_to_invitation",
-    desc: "Accept or decline an invitation addressed to the coach (e.g. a gym inviting them as a coach; see get_my_pending_org_invitations).",
+    desc: "Answer an invitation. accept=false: cancel an invite the coach sent that nobody answered yet (its link and join code stop working), or decline a client request (someone asked to work with the coach); find both with list_invitations. accept=true: accept a client request, or a gym inviting the coach to join as staff (see get_my_pending_org_invitations).",
     field: "respondToInvitation",
     args: "invitationId: ID!, accept: Boolean!",
     select: INVITATION,
