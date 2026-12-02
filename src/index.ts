@@ -2016,14 +2016,14 @@ server.tool(
 
 server.tool(
   "list_invitations",
-  "List invitations the coach has sent to prospective clients (pending, accepted, rejected).",
+  "List the coach's invitations to clients and clients' requests to work with them (\"Waiting to join\" in the app). type TRAINER_INVITE + status PENDING = an invite nobody answered yet; type CLIENT_REQUEST + status REQUESTED = someone asked to work with the coach. Link/text invites have no email: use invitedName / invitedPhone. To cancel an invite or decline a request, use respond_to_invitation with accept=false.",
   { pageNumber: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(100).default(50) },
   READ_ONLY,
   async ({ pageNumber, pageSize }) => {
     const trainerId = await trainerUserId();
     return guard(() =>
       gql(
-        `query I($trainerId: ID!, $p: PaginationInput!) { getInvitationsForTrainer(trainerId: $trainerId, pagination: $p) { _id email status type expiresAt createdAt } }`,
+        `query I($trainerId: ID!, $p: PaginationInput!) { getInvitationsForTrainer(trainerId: $trainerId, pagination: $p) { _id email invitedName invitedPhone channel joinCode status type expiresAt createdAt } }`,
         { trainerId, p: { pageNumber, pageSize } }
       )
     );
