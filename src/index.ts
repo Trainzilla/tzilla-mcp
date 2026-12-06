@@ -1881,7 +1881,10 @@ server.tool(
     exercises: z.array(z.record(z.unknown())).min(1),
     ...confirmField,
   },
-  async ({ confirm, ...input }) => {
+  async ({ confirm, exercises, ...rest }) => {
+    // Same coercion as create_workout_plan: the API requires sets/reps/order/restSeconds
+    // on every exercise, which timed/INTERVAL moves don't carry.
+    const input = { ...rest, exercises: normalizeExercises(exercises) };
     if (!confirm) return preview("create_workout_plan_template", input);
     return guard(async () => {
       const trainerId = await trainerUserId();
@@ -1932,7 +1935,8 @@ server.tool(
     exercises: z.array(z.record(z.unknown())).optional(),
     ...confirmField,
   },
-  async ({ confirm, id, ...input }) => {
+  async ({ confirm, id, exercises, ...rest }) => {
+    const input = { ...rest, ...(exercises ? { exercises: normalizeExercises(exercises) } : {}) };
     if (!confirm) return preview("update_workout_plan_template", { id, ...input });
     return guard(() =>
       gql(`mutation UT($id: ID!, $input: UpdateWorkoutPlanTemplateInput!) { updateWorkoutPlanTemplate(id: $id, input: $input) { _id title } }`, { id, input })

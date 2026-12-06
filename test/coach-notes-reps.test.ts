@@ -39,3 +39,13 @@ test("normalizeExercises carries repsMin and supersetGroup through", () => {
   assert.equal(a.supersetGroup, "A");
   assert.ok(!("repsMin" in b) && !("supersetGroup" in b));
 });
+
+test("timed/INTERVAL moves get the required sets/reps/order/restSeconds", () => {
+  const [e] = normalizeExercises([{ name: "Plank", modality: "HOLD", durationSeconds: 45 }]);
+  assert.equal(e.sets, 3);
+  assert.equal(e.reps, 10);
+  assert.equal(e.order, 1);
+  assert.equal(e.restSeconds, 60);
+  assert.equal(e.durationSeconds, 45);
+  assert.equal(e.modality, "HOLD");
+});
