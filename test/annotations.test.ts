@@ -38,9 +38,12 @@ test("every tool has a title, openWorldHint=false and an explicit read-only or d
   assert.deepEqual(bad.map((t) => t.name), []);
 });
 
-test("read-only tools never carry destructiveHint, and writes always say readOnlyHint:false", () => {
+test("every tool states all three hints as explicit booleans (read-only tools say destructiveHint:false)", () => {
   for (const t of captureAll()) {
-    if (t.ann.readOnlyHint === true) assert.equal(t.ann.destructiveHint, undefined, t.name);
+    assert.equal(typeof t.ann.readOnlyHint, "boolean", t.name);
+    assert.equal(typeof t.ann.destructiveHint, "boolean", t.name);
+    assert.equal(typeof t.ann.openWorldHint, "boolean", t.name);
+    if (t.ann.readOnlyHint === true) assert.equal(t.ann.destructiveHint, false, t.name);
     else assert.equal(t.ann.readOnlyHint, false, t.name);
   }
 });
