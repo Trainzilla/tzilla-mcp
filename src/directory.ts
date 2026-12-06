@@ -21,7 +21,6 @@ export const DIRECTORY_TOOLS: Record<string, Spec> = {
   whoami: { desc: "Returns the signed-in coach: user id, name, email, role and trainer id." },
   get_my_profile: { desc: "Returns the coach's own profile: contact details, professional info (specialties, certifications, bio), availability, and public testimonials. Bank details are not included." },
   list_clients: { desc: "Lists the coach's clients with id, name and email, a page at a time." },
-  get_client_profile: { desc: "Returns a client's fitness profile and computed metrics: BMI, TDEE, recommended calories, and starting and latest logged weight." },
   get_client_preferences: { desc: "Returns a client's stated preferences: diet type, food allergies, cuisines, meals per day, cooking level, training days, home or gym, equipment, session length and notes." },
   get_client_roster: { desc: "Returns every client grouped into segments (needs programming, inactive, new, plan ending, on track) with last activity, 7 and 30 day workout adherence and days until the plan ends." },
   get_coach_dashboard_stats: { desc: "Returns the coach's dashboard numbers: active clients, revenue this month and last month in minor units, growth percentage, a 12-month revenue series, sessions this week and retention percentage." },
@@ -56,7 +55,6 @@ export const DIRECTORY_TOOLS: Record<string, Spec> = {
   get_client_personal_bests: { desc: "Returns a client's best weight and estimated one-rep max per exercise, ordered by most recent record." },
   get_exercise_history: { desc: "Returns the heaviest weight per session for one exercise of a client, as a progression curve." },
   get_client_workout_streak: { desc: "Returns a client's current and longest workout-day streak and the streak badges earned." },
-  get_client_progress: { desc: "Returns a client's progress timeline: weight, body measurements, notes and photos with their source, optionally within a date range." },
 
   // Nutrition
   list_diet_plans: { desc: "Lists a client's diet plans with id, title and dates. Meals are not included in the list." },
