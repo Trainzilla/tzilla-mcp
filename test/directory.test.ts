@@ -48,7 +48,8 @@ test("hints are explicit; overwriting, sending and deleting tools are destructiv
   for (const t of tools) {
     assert.equal(t.annotations?.openWorldHint, false, t.name);
     assert.ok(typeof t.annotations?.title === "string", t.name);
-    assert.ok(t.annotations.readOnlyHint === true || typeof t.annotations.destructiveHint === "boolean", t.name);
+    assert.equal(typeof t.annotations.readOnlyHint, "boolean", t.name);
+    assert.equal(typeof t.annotations.destructiveHint, "boolean", t.name);
   }
   for (const n of ["update_workout_plan", "update_diet_plan", "update_habit", "send_message_to_client", "send_invitation", "delete_workout_plan", "cancel_session", "set_coach_client_notes"]) {
     assert.equal((by.get(n) as any)?.destructiveHint, true, n);

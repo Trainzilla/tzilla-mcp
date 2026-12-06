@@ -57,7 +57,9 @@ export function inferAnnotations(name: string, given?: Annotations): Annotations
     out.readOnlyHint = READ_ONLY_PREFIXES.some((p) => name.startsWith(p)) || name === "whoami";
   }
   if (out.readOnlyHint === true) {
-    delete out.destructiveHint; // the spec ignores it for read-only tools
+    // The MCP spec ignores destructiveHint for read-only tools, but the ChatGPT directory scan requires all three
+    // hints as explicit booleans on every tool, so state it.
+    out.destructiveHint = false;
     return out;
   }
   out.readOnlyHint = false;
