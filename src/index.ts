@@ -2267,7 +2267,7 @@ server.tool(
 
 server.tool(
   "get_organization_hierarchy",
-  "Full org structure: locations, coaches with their roles and assigned locations, and pending invites. Use list_my_organizations for the id.",
+  "Full org structure: locations, coaches with their roles and assigned locations, and pending invites. Revenue is listed per currency (revenueByCurrency, smallest unit; empty means none). Report each currency separately; never add or convert them. Use list_my_organizations for the id.",
   { organizationId: z.string().min(1) },
   READ_ONLY,
   async ({ organizationId }) =>
@@ -2275,8 +2275,8 @@ server.tool(
       gql(
         `query H($organizationId: ID!) { organizationHierarchy(organizationId: $organizationId) {
            overview { totalCoaches totalLocations totalPendingInvites }
-           members { coach { userId user { name } } organizationRole clientCount revenue }
-           locations { location { _id name } totalClients totalRevenue }
+           members { coach { userId user { name } } organizationRole clientCount revenueByCurrency { currency amount } }
+           locations { location { _id name } totalClients revenueByCurrency { currency amount } }
            pendingInvites { invitationId email organizationRole expiresAt }
          } }`,
         { organizationId }
@@ -2294,14 +2294,14 @@ server.tool(
 
 server.tool(
   "list_organization_coaches",
-  "List coaches in an organization, optionally filtered to one location, with each coach's client count and revenue.",
+  "List coaches in an organization, optionally filtered to one location, with each coach's client count and revenue. Revenue is listed per currency (revenueByCurrency, smallest unit; empty means none). Report each currency separately; never add or convert them.",
   { organizationId: z.string().min(1), locationId: z.string().optional() },
   READ_ONLY,
   async ({ organizationId, locationId }) =>
     guard(() =>
       gql(
         `query C($organizationId: ID!, $locationId: ID) { organizationCoaches(organizationId: $organizationId, locationId: $locationId) {
-           coach { userId user { name } } role location { name } clientCount revenue
+           coach { userId user { name } } role location { name } clientCount revenueByCurrency { currency amount }
          } }`,
         { organizationId, locationId }
       )
@@ -2328,16 +2328,16 @@ server.tool(
 
 server.tool(
   "get_organization_dashboard",
-  "Organization-wide totals: clients and revenue overall, and broken down per location and per coach.",
+  "Organization-wide totals: clients and revenue overall, and broken down per location and per coach. Revenue is listed per currency (revenueByCurrency, smallest unit; empty means none). Report each currency separately; never add or convert them.",
   { organizationId: z.string().min(1), locationId: z.string().optional(), coachId: z.string().optional() },
   READ_ONLY,
   async ({ organizationId, locationId, coachId }) =>
     guard(() =>
       gql(
         `query D($organizationId: ID!, $locationId: ID, $coachId: ID) { organizationDashboard(organizationId: $organizationId, locationId: $locationId, coachId: $coachId) {
-           totalClients totalRevenue
-           totalClientsPerLocation { locationName clientCount revenue }
-           totalClientsPerCoach { coachName clientCount revenue }
+           totalClients revenueByCurrency { currency amount }
+           totalClientsPerLocation { locationName clientCount revenueByCurrency { currency amount } }
+           totalClientsPerCoach { coachName clientCount revenueByCurrency { currency amount } }
          } }`,
         { organizationId, locationId, coachId }
       )
@@ -2590,7 +2590,7 @@ server.tool(
 
 server.tool(
   "get_gym_home",
-  "Role-scoped gym overview: client and coach counts, this/last month revenue, new leads, today's classes, recent announcements, and billing state. Fields the coach's role can't see come back null.",
+  "Role-scoped gym overview: client and coach counts, this/last month revenue per currency (smallest unit; report each separately, never add or convert; growthPercent compares rupee payments only), new leads, today's classes, recent announcements, and billing state. Fields the coach's role can't see come back null.",
   { organizationId: z.string().min(1) },
   READ_ONLY,
   async ({ organizationId }) =>
@@ -2598,7 +2598,7 @@ server.tool(
       gql(
         `query H($organizationId: ID!) { gymHome(organizationId: $organizationId) {
            role customRoleName scopeLabel totalClients coachCount
-           revenue { thisMonth lastMonth growthPercent paymentCount }
+           revenue { thisMonthByCurrency { currency amount } lastMonthByCurrency { currency amount } growthPercent paymentCount }
            leads { newCount total }
            todaysClasses { _id title startAt endAt instructorName bookedCount capacity }
            announcements { _id title body createdAt }
@@ -2948,15 +2948,15 @@ server.tool(
 
 server.tool(
   "get_organization_earnings",
-  "Gym earnings statement for a period: total, per-coach totals, and each payment with who sold it and who coaches that client now, plus the payout mode. Amounts are in the smallest currency unit. Payouts are settled outside the app.",
+  "Gym earnings statement for a period: total, per-coach totals, and each payment with who sold it and who coaches that client now, plus the payout mode. Amounts are in the smallest currency unit of the currency beside them; byCoach has one line per coach per currency, so never add or convert across currencies. Payouts are settled outside the app.",
   { organizationId: z.string().min(1), from: z.string().optional(), to: z.string().optional() },
   READ_ONLY,
   async ({ organizationId, from, to }) =>
     guard(() =>
       gql(
         `query E($organizationId: ID!, $from: Date, $to: Date) { organizationEarnings(organizationId: $organizationId, from: $from, to: $to) {
-           payoutMode payoutDestination totalAmount paymentCount truncated
-           byCoach { coachName amount payments }
+           payoutMode payoutDestination totalsByCurrency { currency amount } paymentCount truncated
+           byCoach { coachName currency amount payments }
            rows { paymentId date amount currency clientName soldByName nowCoachedByName locationName }
          } }`,
         { organizationId, from, to }
