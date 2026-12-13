@@ -9,7 +9,7 @@ auth and business rules stay enforced by the backend.
 > write tools**, plus a resource + a prompt. Not deployed anywhere. Runs entirely
 > on your machine against your own coach login.
 
-## What it can do today (470 tools, 1 resource, 1 prompt)
+## What it can do today (497 tools, 1 resource, 1 prompt)
 
 **Read (live data):**
 - `whoami`, `list_clients`, `get_client_profile`
@@ -29,6 +29,8 @@ with `confirm: true`, so nothing changes by accident:
 - `create_workout_plan`, `create_diet_plan`
 
 **Switching from another platform (Nov 2026):** `bulk_invite_clients` (up to 200 clients with name, phone and a private note that lands in the coach's client notes when they connect), the `switch_to_trainzilla` prompt, and the format-agnostic skill in `skills/switch-to-trainzilla/` (a coach hands Claude any export, PDFs or a spreadsheet; Claude maps it, previews, then sends). No vendor presets: nothing here assumes a competitor's export layout.
+
+**Lead sources + WhatsApp (Dec 2026, `src/tools/lead-sources-whatsapp.ts`):** the gym's own WhatsApp Business number (`get_gym_whatsapp_connection`, `connect_gym_whatsapp` — token and app secret hidden in previews — `disconnect_gym_whatsapp`), WhatsApp on a lead (`get_prospect_whatsapp_thread`, `list_prospect_whatsapp_templates`, `send_prospect_whatsapp`: free text inside the 24-hour window, else an approved template), Facebook lead ads (`get_gym_meta_lead_ads`, `start_gym_meta_lead_ads_connect`, `disconnect_gym_meta_page`) and the Zapier/Make lead link (`get_gym_lead_link`, `rotate_gym_lead_link`).
 
 **Coverage added Oct 2026** (`src/tools/*`, each tool backed by one GraphQL operation and checked
 against the backend schema with `scripts/validate-docs.mjs`):
