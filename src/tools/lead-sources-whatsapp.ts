@@ -10,6 +10,7 @@ const CONNECTION = "displayNumber verifiedName webhookPath verifyToken connected
 const MESSAGE = "_id direction text templateName status error byName createdAt";
 const META = "available pages { pageId pageName connectedAt lastLeadAt }";
 const LEAD_LINK = "path createdAt rotatedAt";
+const META_MINE = `${META} proRequired`;
 
 /**
  * Lead sources (Leads → Lead sources on the web) and WhatsApp on a lead, for gym owners/admins and their coaches.
@@ -149,6 +150,49 @@ export function registerLeadSourceWhatsAppTools(server: McpServer): void {
     args: "organizationId: ID!",
     select: LEAD_LINK,
     shape: { organizationId },
+    destructive: true,
+  });
+
+  /* ── A solo coach's own lead sources (not in a gym; connecting needs Coach Pro) ── */
+  readTool(server, {
+    name: "get_my_meta_lead_ads",
+    desc:
+      "The solo coach's own Facebook Pages whose lead-ad form fills arrive in their Leads. proRequired: true = the coach " +
+      "needs Coach Pro to connect a Page (seeing and disconnecting stay open). Coaches in a gym use get_gym_meta_lead_ads.",
+    field: "metaLeadsStatus",
+    select: META_MINE,
+  });
+  writeTool(server, {
+    name: "start_my_meta_lead_ads_connect",
+    desc:
+      "Get the Facebook link the solo coach must open in their browser to connect their own Page; they then pick the Page " +
+      "in Leads → Lead sources. Coach Pro only. Nothing is connected by this call alone.",
+    field: "metaConnectUrl",
+  });
+  writeTool(server, {
+    name: "disconnect_my_meta_page",
+    desc: "Stop taking lead-ad leads from one of the solo coach's own Facebook Pages (pageId from get_my_meta_lead_ads).",
+    field: "disconnectMetaPage",
+    args: "pageId: ID!",
+    select: META_MINE,
+    shape: { pageId: id },
+    destructive: true,
+  });
+  readTool(server, {
+    name: "get_my_lead_link",
+    desc:
+      "The solo coach's own secret lead link for Zapier or Make (null until created). Put the API address " +
+      "(https://api.tzilla.live) before path; leads posted there land in the coach's Leads. Treat it like a password.",
+    field: "leadIntakeLink",
+    select: LEAD_LINK,
+  });
+  writeTool(server, {
+    name: "rotate_my_lead_link",
+    desc:
+      "Create the solo coach's own Zapier/Make lead link, or replace it; an old link stops working at once, so it must be " +
+      "updated in Zapier or Make. Coach Pro only.",
+    field: "rotateLeadIntakeLink",
+    select: LEAD_LINK,
     destructive: true,
   });
 }
