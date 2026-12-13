@@ -5,13 +5,14 @@ import { registerLeadSourceWhatsAppTools } from "../src/tools/lead-sources-whats
 
 const READS = [
   "get_gym_whatsapp_connection", "get_prospect_whatsapp_thread", "list_prospect_whatsapp_templates",
-  "get_gym_meta_lead_ads", "get_gym_lead_link",
+  "get_gym_meta_lead_ads", "get_gym_lead_link", "get_my_meta_lead_ads", "get_my_lead_link",
 ];
 const WRITES = [
   "connect_gym_whatsapp", "disconnect_gym_whatsapp", "send_prospect_whatsapp",
   "start_gym_meta_lead_ads_connect", "disconnect_gym_meta_page", "rotate_gym_lead_link",
+  "start_my_meta_lead_ads_connect", "disconnect_my_meta_page", "rotate_my_lead_link",
 ];
-const DESTRUCTIVE = ["disconnect_gym_whatsapp", "disconnect_gym_meta_page", "rotate_gym_lead_link"];
+const DESTRUCTIVE = ["disconnect_gym_whatsapp", "disconnect_gym_meta_page", "rotate_gym_lead_link", "disconnect_my_meta_page", "rotate_my_lead_link"];
 
 type Reg = Record<string, { inputSchema?: { shape?: Record<string, unknown> }; annotations?: Record<string, unknown> }>;
 
