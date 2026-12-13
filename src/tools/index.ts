@@ -16,6 +16,7 @@ import { registerInsightsCatalogPromoTools } from "./insights-catalog-promos.js"
 import { registerGymPaySettingsIntegrationTools } from "./gym-pay-settings-integrations.js";
 import { registerExercisesReferralsBuildAiTools } from "./exercises-referrals-buildai.js";
 import { registerCoachMediaTools } from "./coach-media.js";
+import { registerLeadSourceWhatsAppTools } from "./lead-sources-whatsapp.js";
 
 /** Tool groups added after the original index.ts — one module per domain. */
 export function registerExtraTools(server: McpServer): void {
@@ -36,4 +37,5 @@ export function registerExtraTools(server: McpServer): void {
   registerGymPaySettingsIntegrationTools(server);
   registerExercisesReferralsBuildAiTools(server);
   registerCoachMediaTools(server);
+  registerLeadSourceWhatsAppTools(server);
 }
